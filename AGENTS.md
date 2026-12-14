@@ -45,7 +45,7 @@ ONEROOF/
 │  └─ web/                 # static landing page + admin dashboard (TBD framework)
 ├─ services/
 │  └─ api/                 # ONEROOF API (Render web service)
-├─ agents/                 # scheduled/on-demand lead-agent jobs (GitHub Actions)
+├─ agents/                 # HTTP-triggered lead/SEO agent logic (optional scheduled runner later)
 ├─ packages/               # shared types/schema when needed
 ├─ supabase/               # migrations + RLS policies
 └─ docs/                   # planning, architecture, decisions
@@ -55,13 +55,12 @@ Do not create these folders until the roadmap says to start the build.
 
 ## Key decisions already made
 
-- Render hosts the backend API; Render static site hosts the frontend for the $0 phase.
+- **External storage rule:** nothing permanent lives on Render, Vercel, or GitHub at runtime. Supabase Free is the storage layer: 500 MB Postgres + 1 GB Storage + Auth, no card, no 30-day expiry. No Render persistent disk; S3 is not a database and is not required.
+- **Pilot shape:** Vercel static landing page (Hobby is build/preview only; commercial launch needs Pro or a free commercial-friendly host) calls the Render free web service over HTTPS. Render handles the API and short HTTP-triggered agent actions (lead research, SEO analysis) and persists every result to Supabase. Heavy or scheduled jobs can use GitHub Actions or a paid Render worker later.
+- **SEO changes to the static Vercel page go through GitHub commits/PRs** (which trigger a Vercel redeploy) after admin approval. Agents never rely on editing files inside Render or Vercel at runtime.
 - Render runs on the dedicated newer ONEROOF account, which is the default `render` CLI profile. The legacy profile and its API key are retired and archived locally outside this repo.
 - Render Hobby has one seat, held by the ONEROOF Render account holder. The business owner gets co-ownership on GitHub and the ONEROOF app `owner` role; a Render dashboard seat for the owner needs Render Pro later.
-- Vercel is deferred until Pro can be funded.
-- Supabase Free holds Postgres, Auth, and RLS; Render Free Postgres and Render persistent disks are not used. S3 is not a database.
 - CLIs: Render CLI (default profile on the new ONEROOF account) and Vercel CLI are installed; AWS CLI v2 is installed but has no credentials/account yet; `psql` is installed for Postgres access.
-- Agent workloads run in GitHub Actions (scheduled + `workflow_dispatch`) for the $0 phase, writing to Supabase.
 - App-level admin access is separate from infrastructure accounts.
 
 ## Open decisions

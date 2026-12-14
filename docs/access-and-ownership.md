@@ -94,7 +94,7 @@ The Builder manages deployments through GitHub; pushes/merges to the production 
 
 Agents are powerful but should have narrow, replaceable credentials:
 
-1. **App actions** happen through the ONEROOF API with a dedicated service token or through GitHub Actions jobs that write to Supabase with the service-role key stored as a GitHub Actions secret.
+1. **App actions** happen through HTTP-triggered ONEROOF agent endpoints on Render (server-side, using env secrets) or later through a long/scheduled runner that writes to Supabase with keys stored as secrets. Every result is persisted to Supabase, never to the Render or Vercel filesystem.
 2. **Render actions**, if ever needed, use a scoped workspace API key created by the workspace owner and stored as an Actions secret. Prefer Render's deploy hook (one service, deploy-only) over a broad account key.
 3. **Source changes** go through pull requests from a GitHub App or machine user, never by sharing a human's password or session.
 4. **One credential per purpose** so a leaked key can be revoked without breaking everything. Log which credential belongs to which agent; rotate on offboarding or suspicion.

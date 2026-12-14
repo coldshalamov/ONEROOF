@@ -2,6 +2,22 @@
 
 > Status as of 14 December 2026. No paid resources, no AWS account, and no cloud database have been created.
 
+## The short answer: where ONEROOF data lives
+
+**Supabase Free is the storage layer.** No Render persistent disk, no S3, no AWS account is needed.
+
+| What you need to keep | Where it goes | Free allowance |
+| --- | --- | --- |
+| Leads, contact details, pipeline, admin users, analytics events, agent-run history, SEO recommendations | **Supabase Postgres** | 500 MB database |
+| Uploaded/generated files (PDFs, images, exports, reports) | **Supabase Storage** (included in the same project) | 1 GB storage |
+| Admin login sessions | **Supabase Auth** (included) | 50,000 monthly active users |
+
+- Supabase Free requires **no credit card** and does not expire after 30 days. Data stays when Render or Vercel is redeployed, restarted, or wiped.
+- It pauses after 7 days of low activity; a few daily requests or a small scheduled heartbeat keep it active, and it can be restored from the dashboard.
+- No downloadable backups on Free: keep the database schema in git migrations and export important tables periodically.
+- **Render free web service and Vercel keep nothing.** Do not use their local filesystem for SQLite, JSON files, uploads, or logs you care about.
+- **S3 is not a database.** It would only be for files/backups, and AWS's new-account free plan lasts 6 months. If 1 GB of files is not enough later, **Cloudflare R2** gives 10 GB/month free with the same S3-compatible API.
+
 ## CLI status
 
 | Tool | Installed? | Authenticated? | Intended use |

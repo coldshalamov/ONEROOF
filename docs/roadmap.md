@@ -51,18 +51,19 @@ Next:
 
 - [ ] Choose the frontend framework (static output) and API stack; record the decision
 - [ ] Make the repo private before adding environment secrets or real data
-- [ ] Create Supabase project (Owner's org): schema migrations, RLS policies, invite-only admin auth
-- [ ] Build the public landing page with lead form, consent text, validation, and first-party event capture
-- [ ] Build the ONEROOF API:
-  - `POST /api/leads` with rate limiting/anti-bot protection
+- [ ] Create Supabase project (no card): schema migrations, RLS policies, invite-only admin auth, `oneroof-files` Storage bucket
+- [ ] Build the static landing page (Vercel build/preview) with lead form, consent text, validation, and first-party event capture; point it at the Render API URL
+- [ ] Build the stateless Render API + HTTP-triggered agent endpoints:
+  - `POST /api/leads` with rate limiting/anti-bot protection, saving leads/events to Supabase
+  - `POST /api/agents/...` endpoints for short lead-scout and SEO-analysis runs
   - admin-authenticated lead/pipeline/analytics endpoints
   - health endpoint
-- [ ] Build the admin dashboard overview, leads inbox, pipeline, and login/logout
+- [ ] Build the admin dashboard overview, leads inbox, pipeline, SEO recommendations, and login/logout
 - [ ] Add seed/demo data that contains no real personal information
 - [ ] Add automated checks for schema/RLS and API endpoints
-- [ ] Use the dedicated newer ONEROOF Render account/workspace: deploy the static site and free web service; confirm no payment method is attached
+- [ ] Use the dedicated newer ONEROOF Render account/workspace: deploy the free web service; connect the Vercel landing page; confirm no payment method is attached
 - [ ] Smoke-test on mobile and desktop, confirm cold-start behavior is explained in the UI
-- [ ] Review bandwidth/build/instance usage in Render dashboard
+- [ ] Review Render bandwidth/instance usage and Supabase database/storage usage; confirm redeploying either app loses no data
 
 **Exit criteria:** a test lead submitted on the landing page appears in the Owner's dashboard, and the Owner can log in and move it through the pipeline.
 
@@ -72,15 +73,17 @@ Next:
 
 - [ ] Agree one narrow ideal-customer profile and scoring rubric
 - [ ] Choose approved lead source(s) that work within free limits and terms of service
-- [ ] Build `lead-agent` workflow in GitHub Actions (`schedule` + `workflow_dispatch`)
-- [ ] Implement: find → normalize → dedupe → score → reason stored with lead
-- [ ] Record every run in `agent_runs`; expose run history and stale-run warning in dashboard
+- [ ] Implement HTTP-triggered lead scout on Render (triggered by new leads or admin button): find → normalize → dedupe → score → reason saved to Supabase
+- [ ] Implement HTTP-triggered SEO analysis: read `site_events` analytics in Supabase → write `seo_recommendations`; approved changes applied via GitHub commit/PR (Vercel redeploy)
+- [ ] Keep every triggered job short; add a queue/step pattern in Supabase for longer work
+- [ ] Only if needed: add a GitHub Actions scheduled/long runner that reads queued tasks and writes results to Supabase
+- [ ] Record every run in `agent_runs`; expose run history, trigger, and stale-run warning in dashboard
 - [ ] Add optional draft generation in a human approval queue (no auto-send)
 - [ ] Add suppression/consent checks and redaction of logs
-- [ ] Run for two weeks, review lead quality and Actions usage, tune criteria
+- [ ] Run for two weeks, review lead quality, action usage, and cold-start impact; tune criteria
 - [ ] Only if clearly justified: add email sending via HTTPS API with Owner approval and unsubscribe handling
 
-**Exit criteria:** scheduled runs reliably add scored, deduplicated leads that the Owner reviews, with no manual intervention beyond approvals and tuning.
+**Exit criteria:** HTTP-triggered runs reliably add scored, deduplicated leads and SEO recommendations that the Owner reviews, all persisted in Supabase across Render/Vercel deploys, with no manual work beyond approvals and tuning.
 
 ## Phase 4 — Paid upgrades (only after revenue)
 
@@ -97,10 +100,11 @@ Trigger an upgrade only when a specific limit is causing lost opportunities:
 
 | ID | Decision | Status | Notes |
 | --- | --- | --- | --- |
-| D1 | Do not run commercial ONEROOF on Vercel Hobby; use Render static site for the $0 frontend | Accepted | Vercel Hobby is non-commercial only and lacks private-repo collaboration |
-| D2 | Render web service = API/control plane, not always-on agent runner | Accepted | Free service sleeps; no free workers/cron |
-| D3 | GitHub Actions runs scheduled/on-demand agent jobs in v0 | Accepted for pilot | Revisit if Actions limits or delays hurt |
-| D4 | Supabase Free for Postgres + Auth + RLS is the system of record; no Render persistent disk | Proposed | Confirm project owner and region before creating; `psql` is available for access |
+| D1 | Landing page on Vercel (Hobby for build/preview only); commercial launch uses Vercel Pro or a free commercial-friendly static host | Accepted | Vercel Hobby is non-commercial only; frontend stays portable |
+| D2 | Render free web service is the API + HTTP-triggered agent runtime | Accepted | Stateless; sleeps after 15 min (~1 min cold start); each job short or broken into steps; no local persistence |
+| D3 | Heavy/scheduled agent work can use GitHub Actions or a paid Render worker later | Accepted | Only needed when HTTP-triggered jobs outgrow a single request |
+| D4 | Supabase Free (500 MB Postgres + 1 GB Storage + Auth) is the only persistent storage layer | Accepted | No card required; data survives Render/Vercel deploys; pauses after 7 days low activity; add `psql` access when project exists |
+| D14 | Static-site SEO changes are applied via GitHub commits/PRs after admin approval | Accepted | Agents write recommendations to Supabase first; Vercel redeploys on merge |
 | D13 | Object storage (if needed) via Supabase Storage, R2, or S3; S3 is never the database | Accepted | AWS Free plan for new accounts is credit-based and lasts 6 months; AWS CLI installed but unconfigured |
 | D5 | Render runs on the dedicated newer ONEROOF account; default CLI profile signed in to its workspace | **Accepted** | Legacy profile/API key retired and archived locally; no services created yet. Hobby single seat = account holder; Owner has app admin + GitHub co-ownership; Render Pro needed for an Owner dashboard seat |
 | D6 | GitHub co-ownership via free organization | **Pending** | Needs second person's GitHub handle; can invite as collaborator in the meantime |

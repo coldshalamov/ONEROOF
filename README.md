@@ -24,22 +24,22 @@ AI coding agents working in this repository should read [AGENTS.md](AGENTS.md) f
 
 ```mermaid
 flowchart LR
-    V[Visitor] --> FE[Landing page + admin SPA<br/>static site on Render]
+    V[Visitor] --> FE["Vercel<br/>static landing page + admin SPA"]
     A[Business owner / admin] --> FE
-    FE -->|auth + API calls| API[ONEROOF API<br/>Render free web service]
-    API --> DB[(Supabase Postgres<br/>+ Auth + RLS)]
-    API -->|trigger run| GH[GitHub Actions<br/>agent jobs]
-    GH -->|leads, scores, drafts, run logs| DB
-    GH --> EXT[Approved data + LLM APIs]
-    API --> DASH[Analytics / pipeline / approvals]
-    DASH --> FE
+    FE -->|"form / analytics / agent trigger"| API["Render free web service<br/>API + HTTP-triggered agents"]
+    FE -->|"admin JWT"| API
+    API --> DB[("Supabase Free<br/>Postgres 500 MB + Auth + RLS")]
+    API --> FILES[("Supabase Storage<br/>1 GB files")]
+    API --> EXT[Approved data / LLM APIs]
+    API -->|"approved SEO change"| GH[GitHub repo] -->|auto-deploy| FE
 ```
 
 ## The zero-cost decision (December 2026)
 
-- **Vercel + Render is the right long-term split, but not on Vercel Hobby for this business.** Vercel's Hobby plan is restricted to non-commercial personal use, and it does not support collaboration on private repositories. ONEROOF is a commercial sales/brokerage business. For the $0 phase, the landing page and admin frontend are a **static site on Render**, with the frontend kept portable so it can move to Vercel Pro later without rewriting the backend.
-- **Render hosts the API, not the background agent.** A free Render web service sleeps after 15 minutes of inactivity and has no free background workers or cron jobs. The API handles requests and admin actions; scheduled and on-demand lead-agent runs execute in **GitHub Actions** and write results to Supabase. A paid Render worker can replace this when volume justifies it.
-- **Supabase holds the data and admin login.** Render's free Postgres expires after 30 days, so it is only suitable for a throwaway demo. Supabase Free supplies Postgres, Auth, and row-level security.
+- **Nothing permanent is stored on Render or Vercel.** Their free filesystems are wiped on deploy, restart, or spin-down. **Supabase Free is the storage layer:** a 500 MB Postgres database, 1 GB file storage, and Auth, with no credit card and no 30-day expiry. All records, analytics, agent-run history, SEO results, and files live there and survive every deploy.
+- **Frontend on Vercel, agent/API on Render.** The landing page is a static site on Vercel that calls the Render web service over HTTPS. Render handles those HTTP-triggered agent actions (lead research, SEO analysis) and writes everything to Supabase. Free Render sleeps after 15 minutes idle (~1 minute cold start), so each job must stay short or be broken into steps; heavy/scheduled work can move to GitHub Actions or a paid worker later.
+- **Vercel Hobby is fine for building and previewing, not for a commercial launch.** Vercel restricts Hobby to non-commercial personal use. When ONEROOF is ready to go live publicly, use Vercel Pro, or move the same static frontend to a free commercial-friendly host such as Cloudflare Pages or Render Static Site. This is separate from storage.
+- **S3 is not needed and is not a database.** It only stores files and, on new AWS accounts, is a six-month credit trial. Supabase covers both the database and 1 GB of files; Cloudflare R2 (10 GB free, S3-compatible) is the fallback if files outgrow that.
 - **The dedicated ONEROOF Render account is the main Render setup.** The newer Render account replaces the retired legacy account, and the default `render` CLI is signed in there. Render Hobby allows a single member, so the account holder has the Render dashboard seat; the business owner gets app-level admin in ONEROOF and co-ownership on GitHub. Adding the owner to the Render dashboard requires the paid Pro workspace later.
 - **No secrets in this repo.** It is public right now to make it easy to show around. Before connecting real lead sources, storing personal data, or running agents, move the repository to private.
 

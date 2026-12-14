@@ -67,10 +67,10 @@ Use this as a working document. Short, specific answers are more useful than lon
 
 ## 7. Technical and quality constraints
 
-- Static frontend hosted on Render for the pilot; must stay portable to Vercel Pro later.
-- Admin authentication via Supabase Auth, invite-only.
+- Static frontend built for Vercel (Hobby for build/preview; commercial launch uses Vercel Pro or a free commercial-friendly host). Must stay portable.
+- The frontend calls the Render API over HTTPS and never stores app data locally; admin authentication is via Supabase Auth, invite-only.
 - Accessibility target: WCAG 2.1 AA basics (keyboard navigation, contrast, labels, focus states).
-- Performance target: fast on mid-range phones; keep image/font weight low because Render Hobby includes 5 GB/month bandwidth.
+- Performance target: fast on mid-range phones; keep image/font weight low because the Render API has 5 GB/month bandwidth on Hobby and Supabase Free has 5 GB egress.
 - Privacy: collect only what is needed; no third-party trackers without approval; first-party analytics events only.
 - Required browsers/devices.
 
