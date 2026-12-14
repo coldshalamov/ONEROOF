@@ -20,6 +20,34 @@ So the answer to "where does storage come from?" is: **a free Supabase project, 
 - It pauses after 7 days of low activity; a few daily requests (for example, a daily agent or heartbeat request) keep it active, and it can be restored from the dashboard for up to a year.
 - It has no downloadable backups on Free: keep schema changes in git migrations and export important data periodically.
 
+## Agent workspace: where each part lives
+
+An agent's "workspace" is split by what kind of thing it is. The agent's **code and instructions** live in GitHub; its **runtime workspace and state** live in Supabase.
+
+| What it is | Examples | Where it lives | What happens on deploy |
+| --- | --- | --- | --- |
+| **Agent code + versioned instructions** | System prompts, tool handlers, workflow definitions, score rubric defaults | GitHub repo; deployed to Render | Replaced with the new commit on every push — this is how an instruction update reaches Render |
+| **Admin-tunable configuration** | Active campaigns, scoring weights, enabled agents, target services | Supabase Postgres settings tables | Unchanged; editable from the dashboard without a redeploy |
+| **Agent memory and work state** | Notes, task queue, `agent_runs`, checkpoints, lead candidates, summaries | Supabase Postgres (rows and JSONB) | Unchanged and safe |
+| **Workspace files** | Uploaded documents, generated reports, exports, images, scraped source snapshots | Supabase Storage bucket; metadata/path in Postgres | Unchanged and safe |
+| **Throwaway scratch** | Temporary download or intermediate file for one request | Render local disk / temp directory | Wiped freely; never the only copy of anything |
+
+A push to GitHub updates the agent by triggering a Render redeploy: Render builds the new commit and restarts the service with the new code/instructions. Its local scratch is wiped, but Supabase is untouched, so the agent's workspace (leads, memory, queued tasks, files) is exactly as it left it. The next HTTP request picks up the new instructions and continues from stored state.
+
+Useful workspace tables to start with:
+
+- `agent_tasks` — queue of work items (`queued`, `running`, `done`, `failed`), input payload, checkpoint/step state, attempts, timestamps.
+- `agent_runs` — one row per execution attempt with counts, duration, error summary, and which agent/instruction version ran.
+- `workspace_notes` or `agent_memory` — text/JSONB notes the agent writes and reads (for example, learned source quirks or campaign context).
+- `workspace_files` — bucket, object path, content type, size, checksum, owner, created_at; the actual bytes are in Supabase Storage.
+
+Limits to remember: Postgres is not an operating-system filesystem. Agent tools must read/write through Supabase queries and Storage APIs. If a library insists on local files, download them from Supabase Storage to Render's temp directory at the start of the request and upload the result back before returning. For anything too long for one request, save progress in `agent_tasks` and continue in a later request or a GitHub Actions/paid worker run.
+
+For instructions, a useful split is:
+
+- **Static instructions and code** (things that should be reviewed and versioned) live in GitHub; pushing them updates Render.
+- **Operating settings** (which services are active, scoring thresholds, daily limits) live in Supabase and can be changed from the admin dashboard without waiting for a deploy.
+
 ## Target pilot architecture
 
 ```mermaid
