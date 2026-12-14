@@ -1,6 +1,6 @@
 # Access and ownership
 
-> Status: recommended model; the business owner's GitHub handle and final account choices are still pending.
+> Status: Render account decided (dedicated newer ONEROOF account, now the default CLI profile). The business owner's GitHub handle, GitHub organization, Supabase organization, and domain are still pending.
 
 ## The goal
 
@@ -22,12 +22,12 @@ Agents and the Owner need app access. Only humans need infrastructure accounts. 
 | Platform | Free reality | What it means for ONEROOF |
 | --- | --- | --- |
 | **GitHub Free** | Unlimited public and private repos with unlimited collaborators; personal repos have one owner, collaborators get write access; free organizations can have multiple owners and repo roles; Projects is available | Best place for true shared admin. A free GitHub organization with both humans as owners gives both people administrative control and a shared project board. |
-| **Render Hobby** | **One member per workspace.** Pro ($25/month + compute) unlocks unlimited members. Services cannot be moved between workspaces later. | Only one person can log into the Render dashboard for ONEROOF on the free plan. Choose who owns the workspace **before** creating any service. |
+| **Render Hobby** | **One member per workspace.** Pro ($25/month + compute) unlocks unlimited members. Services cannot be moved between workspaces later. | ONEROOF runs from the dedicated newer Render account (the main Render setup). The account holder has the single dashboard seat; the business owner gets app-level admin in ONEROOF and co-ownership on GitHub. |
 | **Vercel Hobby** | Non-commercial personal use only; no private-repo collaboration. Pro is $20/month plus $20/month for each additional deploying seat. | Not used for the commercial launch. If adopted later, the business owns the Vercel team and seats are budgeted. |
 | **Supabase Free** | The organization owner controls projects; team/role features vary by plan. App users (the ONEROOF dashboard logins) are separate from Supabase organization members and are free up to 50,000 monthly active users. | The Owner controls the Supabase org/project. The Builder works through committed migrations and scoped API tokens shared as secrets. App admins are invited inside ONEROOF, not by adding them to the Supabase organization. |
 | **Domain registrar / DNS** | No meaningful free tier for the domain itself | Register in the Owner's name. The Builder gets delegated access only if needed. |
 
-## Recommended ownership plan
+## Ownership plan
 
 ### 1. GitHub: shared, co-owned
 
@@ -39,19 +39,23 @@ Agents and the Owner need app access. Only humans need infrastructure accounts. 
 
 **Current state:** the repository lives under the Builder's personal GitHub account and is public. A personal repo cannot have two owners. Until it moves to an org, the Owner can be added as a collaborator (write access) and as a member of any user-level Project; true co-ownership requires the org or a transfer to the Owner's account.
 
-### 2. Render: one Owner, chosen before deploying
+### 2. Render: dedicated newer ONEROOF account (decided)
 
-Because Render Hobby has exactly one member and cannot move services between workspaces, pick one of these before the first deploy:
+The newer Render account is the **main Render setup** for ONEROOF, replacing the retired legacy account. As of 14 December 2026:
 
-| Option | Who can open the Render dashboard | How the other human works | Verdict |
-| --- | --- | --- | --- |
-| **A. Owner's Render workspace** | Owner only (free) | Builder merges to GitHub; deploys run from GitHub. Owner can mint a scoped read-only/deploy API key for the Builder or agents if needed. | **Recommended** if the Owner must have infrastructure admin without paying. |
-| **B. Builder's Render workspace** | Builder only (free) | Owner gets app-level admin, GitHub admin, and read access to this repo, but cannot open Render without sharing credentials (never do that) | Only if the Builder must operate Render day-to-day and the Owner accepts not having Render dashboard access. |
-| **C. Paid Render Pro** | Both, with roles | Unlimited members | Later, once revenue justifies $25/month + compute. |
+- The default `render` CLI profile is signed in to the newer account and its workspace. The workspace currently has **no services**.
+- The legacy account's CLI config and API key were archived locally outside this repository. The old machine/user-level `RENDER_API_KEY` was removed so it cannot override the new login.
+- ONEROOF will be built in the newer account's workspace. Never create ONEROOF services in the retired legacy workspace.
 
-In Option A, the Builder does not need a Render dashboard seat to do the work. Pushing to the production branch triggers Render. If a deploy hook or scoped API key is needed, the Owner creates it in the ONEROOF workspace and stores it only as a GitHub Actions secret. For debugging, the Owner can share a scoped read-only log key, or the team can upgrade to Pro when that friction matters.
+**What this means for access:** Render Hobby allows one member per workspace, so the newer ONEROOF account holder has the single Render dashboard seat. The business owner still gets real administrative control through:
 
-Do **not** create ONEROOF services in another project's Render workspace (including the Builder's older workspace) just because it is already open. That mixes billing, ownership, and data.
+- co-ownership of the GitHub organization/repository and project board;
+- the `owner` role inside the ONEROOF admin dashboard (backed by Supabase Auth, independent of Render);
+- a documented handover path and business continuity plan for the Render account.
+
+If the business owner also needs direct Render dashboard access later, add them as a member on Render Pro ($25/month + compute). Do not share passwords or 2FA codes to work around the single-seat limit.
+
+The Builder manages deployments through GitHub; pushes/merges to the production branch trigger Render. If the business owner later holds the Render account, the same model works in reverse: the Builder works through GitHub, and any deploy hook or scoped API key needed for automation is stored only as a GitHub Actions secret.
 
 ### 3. Supabase: Owner controls the org, Builder works through migrations
 
@@ -78,7 +82,7 @@ Do **not** create ONEROOF services in another project's Render workspace (includ
 | --- | --- | --- | --- | --- |
 | GitHub repo | Org owner / admin | Org owner / admin | Fine-grained repo access or GitHub App; PR-based changes | Read-only while public |
 | GitHub Project board | Admin | Admin | Optional write via scoped token | No |
-| Render workspace & services | Account owner / admin | No dashboard seat (Option A); deploys through GitHub | Scoped API key/deploy hook via secrets only | No |
+| Render workspace & services | Co-owner on GitHub; app `owner` role in ONEROOF; no Render dashboard seat on Hobby (Pro seat later if needed) | Account holder/admin on the dedicated newer ONEROOF Render account (single Hobby seat); deploys via GitHub | Scoped API key/deploy hook via secrets only | No |
 | Supabase org / project | Owner | Project-scoped tokens via secrets | Service-role key or scoped DB role via secrets | No |
 | Supabase migrations | Reviews/approves | Authors via PR | Not applicable | Read-only code while public |
 | Domain / DNS | Owner | Delegated only if needed | No | No |
@@ -96,47 +100,37 @@ Agents are powerful but should have narrow, replaceable credentials:
 4. **One credential per purpose** so a leaked key can be revoked without breaking everything. Log which credential belongs to which agent; rotate on offboarding or suspicion.
 5. **Public repo rule:** no agent credential may ever be printed, committed, or written to an Actions log or artifact. While the repo is public, agent jobs must not write lead PII into workflow output. Real agent operations should begin only after the repo is private.
 
-## Render CLI: isolating the ONEROOF account
+## Render CLI: main setup
 
-### Why normal `render login` is not enough on this machine
-
-Two things can silently keep the Render CLI on the wrong account/workspace:
-
-1. **An inherited `RENDER_API_KEY`.** Render's CLI gives an API key from the environment precedence over any token created by `render login`. If a machine/user-level `RENDER_API_KEY` belongs to another project, logging in does nothing until it is removed for that terminal.
-2. **Shared default config.** The default profile lives in `~/.render/cli.yaml`. Logging in again overwrites the token for that profile.
-
-Neither the default profile nor any other workspace is modified by this repository.
-
-### The wrapper
-
-`scripts/render-oneroof.ps1` runs the CLI against an isolated directory (`~/.render-oneroof` by default), removes the inherited `RENDER_API_KEY` for that process, and lets `render login` store its own token.
+The **default** Render CLI profile (`~/.render/cli.yaml`) is now authenticated to the dedicated newer ONEROOF account. Use plain `render` commands for ONEROOF:
 
 ```powershell
-# 1. Log in. Pick the account and workspace that should own ONEROOF.
-.\scripts\render-oneroof.ps1 login
+# Confirm the active account/workspace
+render workspace current -o json
 
-# 2. Confirm which workspace this profile sees.
-.\scripts\render-oneroof.ps1 workspace current -o json
-
-# 3. List services in that workspace.
-.\scripts\render-oneroof.ps1 services list -o json
+# Confirm the workspace is still empty before the build phase
+render services list -o json
 ```
 
-Notes:
+Why the old profile was reset:
 
-- On first login, choose the second Render account / ONEROOF workspace in the browser. Do not pick the workspace with existing unrelated services.
-- Interactive commands can be run with `-o json` to verify the workspace without opening the menu UI.
-- **Automation only:** set `ONEROOF_RENDER_API_KEY` to a scoped API key from the ONEROOF workspace for that command. The wrapper will pass it to the CLI and print a warning; never save it in the repo or commit it.
-- `ONEROOF_RENDER_CLI_CONFIG_DIR` can point the profile somewhere else if needed.
-- Do not delete or rewrite the default `~/.render` profile or the machine-level `RENDER_API_KEY` while other projects still depend on them.
+- An environment-level `RENDER_API_KEY` takes precedence over a CLI login. The old user-level key belonged to the retired legacy account, so it was removed; the old CLI config and key were archived locally outside this repo.
+- `render login` does not switch accounts when a valid token already exists, so the default profile was reset before logging in to the newer account.
+- Open a fresh terminal if an old one still has `RENDER_API_KEY` loaded.
 
-If the Owner holds the Render workspace (Option A), the Builder only needs this profile when they are the one operating Render (for example, if the workspace is the Builder's new second account, or during a transition before ownership is settled). Choose the workspace owner before creating any ONEROOF service.
+Rules:
+
+- Never add credentials, tokens, or `cli.yaml` to this repository.
+- For CI or agents, create a **scoped** Render API key in the ONEROOF workspace and store it only as a GitHub Actions secret. Do not set a broad account key globally.
+- If a login expires, run `render login` and choose the newer ONEROOF account in the browser.
+- Do not authenticate to the retired legacy Render account for ONEROOF work.
 
 ## Continuity and offboarding checklist
 
 - [ ] Owner has organization-owner access and repository admin access on GitHub.
-- [ ] Owner has the Render workspace, Supabase organization, and domain registrar.
-- [ ] Owner has the ONEROOF app `owner` login with MFA enabled.
+- [ ] Owner has the GitHub organization/repository admin access and the ONEROOF app `owner` login with MFA enabled.
+- [ ] Supabase organization and domain registrar are under the Owner's accounts.
+- [ ] Dedicated ONEROOF Render account has a documented handover/continuity plan (or Owner is added via Render Pro when funded).
 - [ ] Builder has the access they need through GitHub and secret stores; no shared human passwords.
 - [ ] Agent credentials are listed (owner, purpose, scope, date created) and can be revoked individually.
 - [ ] Recovery codes/2FA backup are stored in the Owner's password manager, not in this repo.

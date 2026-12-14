@@ -11,15 +11,17 @@ Done:
 - [x] Research current free-tier rules for Render, Vercel, GitHub, and Supabase (14 Dec 2026)
 - [x] Write product, architecture, access, cost, and design-brief docs
 - [x] Create a public GitHub repository for sharing and feedback
-- [x] Add an isolated Render CLI wrapper so the ONEROOF workspace is not mixed with the existing workspace
+- [x] Standardize Render on the dedicated newer ONEROOF account: default `render` CLI profile signed in, legacy profile and API key archived locally outside the repo, old machine-level `RENDER_API_KEY` removed
+- [x] Confirm the newer Render workspace exists and has no services yet (14 Dec 2026)
+- [x] Verify CLI toolkit: Render CLI (new account), Vercel CLI (installed, Hobby), AWS CLI v2 (installed, unconfigured), `psql` (installed)
 
 Next:
 
 - [ ] Business owner reviews the docs and reacts to the open questions
-- [ ] Decide who owns the Render workspace (recommended: the business owner) **before any service is created**
+- [ ] Rename the Render workspace from its default name to something identifiable (optional, in the Render dashboard)
 - [ ] Decide GitHub co-ownership: create a free organization with both humans as owners, or keep the personal repo and invite the other person as a collaborator for now
 - [ ] Invite the second human to the repository and a GitHub Project board once their GitHub handle is known
-- [ ] Log in to the ONEROOF Render profile on the machine that will manage deployments (if applicable) and verify the active workspace
+- [ ] Confirm the business owner's Supabase organization and domain registrar plan (Render dashboard access for the Owner requires Render Pro later)
 - [ ] Convert the repo to **private** before any real lead data, lead sources, or agent secrets are added
 - [ ] Decide whether to register a domain now or launch on an `onrender.com` URL first
 
@@ -58,7 +60,7 @@ Next:
 - [ ] Build the admin dashboard overview, leads inbox, pipeline, and login/logout
 - [ ] Add seed/demo data that contains no real personal information
 - [ ] Add automated checks for schema/RLS and API endpoints
-- [ ] Create Render Hobby workspace under the chosen owner; deploy static site and free web service; confirm no payment method is attached
+- [ ] Use the dedicated newer ONEROOF Render account/workspace: deploy the static site and free web service; confirm no payment method is attached
 - [ ] Smoke-test on mobile and desktop, confirm cold-start behavior is explained in the UI
 - [ ] Review bandwidth/build/instance usage in Render dashboard
 
@@ -98,8 +100,9 @@ Trigger an upgrade only when a specific limit is causing lost opportunities:
 | D1 | Do not run commercial ONEROOF on Vercel Hobby; use Render static site for the $0 frontend | Accepted | Vercel Hobby is non-commercial only and lacks private-repo collaboration |
 | D2 | Render web service = API/control plane, not always-on agent runner | Accepted | Free service sleeps; no free workers/cron |
 | D3 | GitHub Actions runs scheduled/on-demand agent jobs in v0 | Accepted for pilot | Revisit if Actions limits or delays hurt |
-| D4 | Supabase Free for Postgres + Auth + RLS | Proposed | Confirm project owner and region before creating |
-| D5 | Render Hobby workspace owner = business owner (recommended) | **Pending** | Single-member limit; cannot move services later |
+| D4 | Supabase Free for Postgres + Auth + RLS is the system of record; no Render persistent disk | Proposed | Confirm project owner and region before creating; `psql` is available for access |
+| D13 | Object storage (if needed) via Supabase Storage, R2, or S3; S3 is never the database | Accepted | AWS Free plan for new accounts is credit-based and lasts 6 months; AWS CLI installed but unconfigured |
+| D5 | Render runs on the dedicated newer ONEROOF account; default CLI profile signed in to its workspace | **Accepted** | Legacy profile/API key retired and archived locally; no services created yet. Hobby single seat = account holder; Owner has app admin + GitHub co-ownership; Render Pro needed for an Owner dashboard seat |
 | D6 | GitHub co-ownership via free organization | **Pending** | Needs second person's GitHub handle; can invite as collaborator in the meantime |
 | D7 | Repository visibility: public for now, private before live data/agents | Accepted | Public copies/forks cannot be recalled |
 | D8 | Frontend framework, API language, and repo layout | Open | Decide at start of Phase 2 |
@@ -110,8 +113,8 @@ Trigger an upgrade only when a specific limit is causing lost opportunities:
 
 ## Definition of ready to start building
 
-- [ ] D5, D6, D8, D9 decided
+- [ ] D6, D8, D9 decided
 - [ ] Design brief and wireframes approved
 - [ ] Repo is private (or confirmed safe for the build stage)
-- [ ] Owner accounts are ready: GitHub org, Supabase org, Render workspace
+- [ ] Accounts are ready: GitHub org, Supabase org, domain plan; ONEROOF Render workspace is already logged in and empty
 - [ ] No paid plans or payment methods attached anywhere

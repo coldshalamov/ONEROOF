@@ -5,9 +5,6 @@
 *.pem
 *.key
 
-# Local Render CLI profile (normally lives in the user home directory)
-.render-oneroof/
-
 # Dependencies and builds
 node_modules/
 .pnpm-store/

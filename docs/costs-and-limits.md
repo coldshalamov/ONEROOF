@@ -17,6 +17,7 @@
 | **Auth** | Supabase Auth (included) | 50,000 MAU | Use invite-only admin accounts; default email sending is rate-limited |
 | **Agent compute** | GitHub Actions | Public repos: free standard GitHub-hosted runners. Private repos (Free plan): **$12/month of included compute** shared with other eligible usage (roughly 2,000 standard Linux minutes at $0.006/min) | Public-repo logs/artifacts are public; schedules can be delayed; scheduled workflows in public repos auto-disable after 60 days without repo activity; private usage beyond the allowance can bill the repo owner |
 | **Render CLI profile** | Render CLI v2.x | Free | Interactive login tokens expire; use scoped API keys only in automation |
+| **Object storage (only if needed later)** | Supabase Storage (included) / Cloudflare R2 / AWS S3 | Supabase Storage: 1 GB. R2: 10 GB-month, 1M Class A + 10M Class B ops, free egress. AWS S3 on new accounts: credit-based; AWS Free plan lasts 6 months then the account closes unless upgraded | S3 is object storage, not a database. AWS's old 5 GB / 12-month S3 offer applies only to accounts created before 15 July 2025. See [tooling-and-storage.md](tooling-and-storage.md) |
 
 ### Render Hobby workspace limits
 

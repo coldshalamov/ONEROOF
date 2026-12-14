@@ -71,7 +71,8 @@ flowchart TB
 | --- | --- | --- | --- |
 | **Landing page + admin SPA** | Render Static Site (Free) | Marketing page, lead form, login UI, dashboard screens | Supabase service-role key, GitHub token, LLM keys, other server secrets |
 | **ONEROOF API** | Render Web Service (Free plan: 0.1 CPU, 512 MB RAM) | Public lead intake, JWT verification, admin-only data endpoints, analytics queries, outreach approval, dispatching agent runs | Persistent state on disk |
-| **Postgres** | Supabase (Free) | Source of truth for leads, activities, pipeline, agent runs, drafts, events | — |
+| **Postgres** | Supabase (Free) | Source of truth for leads, activities, pipeline, agent runs, drafts, events. No Render persistent disk needed. | — |
+| **Object storage (later, if needed)** | Supabase Storage / R2 / S3 | Uploads, exports, backups. **Not** the database: S3 cannot run SQL or serve as SQLite's live disk. | Application secrets, live relational data |
 | **Auth** | Supabase Auth | Admin sign-in and session tokens | Open public sign-ups |
 | **Agent jobs** | GitHub Actions | Scheduled and manually triggered lead research, dedupe, scoring, drafting, reporting | Long-lived secrets in code or data in public logs |
 | **Source control** | GitHub | Code, migrations, workflow definitions, issues, project board | Any secrets or real lead data in public phase |
